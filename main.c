@@ -153,7 +153,8 @@ int main (int argc, char *argv[])
         free(read_buffer);
     }
 
-    // Sum loop
+    /* TODO */
+    // Sum loop 
 
     // Close files and free memory
     for(int i = 0; i < file_array_size; i++){
