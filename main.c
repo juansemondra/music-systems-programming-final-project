@@ -68,8 +68,102 @@ int main (int argc, char *argv[])
     }
     fclose(file);
 
+
+    // Array declaration for info (per audio file) and SND file for audio stream.
+    // By having an array according the data in the AudioIO_file array we can verify
+    // matching sample rate, and get our biggest frame so that the mixing is done accordingly.
+
     SF_INFO     *info_array     = malloc(file_array_capacity * sizeof(SF_INFO));
     SNDFILE     **file_array    = malloc(file_array_capacity * sizeof(SNDFILE *));
 
+    // Create the audio stream per array element.
+
+    for(int i = 0; i < file_array_size; i++){
+        memset(&info_array[i], 0, sizeof(SF_INFO));
+        file_array[i] = sf_open(audioIO_array[i].filename, SFM_READ, &info_array[i]);
+        if (!file_array[i]) {
+            fprintf(stderr, "Error opening audio file: %s\n", audioIO_array[i].filename);
+            free(audioIO_array[i].filename);
+            continue;
+        }
+    }
+
+    // Check for audio sample rate
+
+    float entrant_sample_rate = info_array[0].samplerate;
+    for(int i = 0; i < file_array_size; i++){
+        if(entrant_sample_rate != info_array[i].samplerate){
+            fprintf(stderr, "Sample rates of entrant files do not match.\n");
+            free(audioIO_array);
+            free(info_array);
+            free(file_array);
+            return 1;
+        }
+    }
+
+    float max_frames = 0;
+
+    // Check for the max frames so the output file is as long as the longest input file.
+    for(int i = 0; i < file_array_size; i++){
+        if(max_frames < info_array[i].frames) max_frames = info_array[i].frames;
+    }
+
+    // Create read buffer on for stereo.
+    float *read_buffer = malloc(max_frames * 2 * sizeof(float));
+    if (!read_buffer) { 
+        for(int i = 0; i < file_array_size; i++){
+            sf_close(file_array[i]);
+        }
+        free(audioIO_array);
+        free(info_array);
+        free(file_array);
+        return 1; 
+    }
+
+    // Create output mixed file
+
+    // Open output file
+    SF_INFO out_info = {0};
+    out_info.samplerate = entrant_sample_rate;
+    out_info.channels = 2;
+    out_info.format = SF_FORMAT_WAV | SF_FORMAT_PCM_16;
+
+    SNDFILE *out_file = sf_open("mixfile.wav", SFM_WRITE, &out_info);
+    if (!out_file) {
+        for(int i = 0; i < file_array_size; i++){
+            sf_close(file_array[i]);
+        }
+    
+        free(audioIO_array);
+        free(info_array);
+        free(file_array);
+        free(read_buffer);
+        return 1;
+    }
+
+    float *write_buffer = malloc(max_frames * 2 * sizeof(float));
+    if (!write_buffer){
+        for(int i = 0; i < file_array_size; i++){
+            sf_close(file_array[i]);
+        }
+        sf_close(out_file);
+        free(audioIO_array);
+        free(info_array);
+        free(file_array);
+        free(read_buffer);
+    }
+
+    // Sum loop
+
+    // Close files and free memory
+    for(int i = 0; i < file_array_size; i++){
+        sf_close(file_array[i]);
+    }
+    sf_close(out_file);
+    free(audioIO_array);
+    free(info_array);
+    free(file_array);
+    free(read_buffer);
+    free(write_buffer);
     return 0;
 }
