@@ -1,0 +1,5 @@
+# lines starting with ‘#’ are comments
+# filename start-time gain pan(-1 to 1)
+myfile.wav 0.25 0.9
+mymono.aif 1.0 0.5 -0.5
+myster.au 3.2 1.0
